@@ -32,9 +32,11 @@ The initial capabilities are intentionally focused:
 This repository contains the first software foundation:
 
 - product vision and design principles
-- system architecture
-- development roadmap
+- layered system architecture
+- a deterministic home simulator
+- an explainable task planner
 - a small, testable command-understanding prototype
+- automated tests through GitHub Actions
 
 The current prototype is software-only. It does not control hardware, call emergency services, or make medical decisions.
 
@@ -50,7 +52,7 @@ pytest
 python -m sync_core
 ```
 
-Then try commands such as:
+Try commands such as:
 
 ```text
 bring me the phone
@@ -58,7 +60,29 @@ bring me the phone
 call my daughter
 χρειάζομαι βοήθεια
 stop
+restart
+exit
 ```
+
+## Run the home simulation
+
+The simulator validates the core idea before hardware exists:
+
+```bash
+python - <<'PY'
+from sync_core import SyncSimulator
+
+sync = SyncSimulator()
+result = sync.handle("φέρε μου το τηλέφωνο")
+
+for message in result.messages:
+    print(message)
+PY
+```
+
+The simulated robot navigates to the bedroom, picks up the phone, returns to the user, and delivers it. Unknown objects fail safely instead of being guessed.
+
+Read [docs/simulation.md](docs/simulation.md) for the model and safety boundary.
 
 ## Principles
 
@@ -72,10 +96,13 @@ stop
 
 ### Phase 1 — Software foundation
 
-- command and intent model
-- safety policy
-- simulator-friendly action interface
-- tests and documentation
+- [x] command and intent model
+- [x] safety stop and restart behavior
+- [x] deterministic home simulation
+- [x] explainable task planner
+- [x] simulator tests and CI
+- [ ] simulator obstacles and room graph
+- [ ] confirmation flow for uncertain actions
 
 ### Phase 2 — Home simulation
 
@@ -83,6 +110,7 @@ stop
 - navigation task planner
 - family communication mock
 - event and audit log
+- voice input adapter
 
 ### Phase 3 — Physical prototype
 
