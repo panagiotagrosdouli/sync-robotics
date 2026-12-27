@@ -10,6 +10,7 @@ class CommandType(str, Enum):
     REQUEST_HELP = "request_help"
     STOP = "stop"
     RESTART = "restart"
+    CONFIRM = "confirm"
     UNKNOWN = "unknown"
 
 
@@ -21,11 +22,7 @@ class Command:
 
 
 def parse_command(text: str) -> Command:
-    """Convert a simple Greek or English phrase into a safe structured intent.
-
-    This is deliberately small and deterministic. It is not speech recognition,
-    a general language model, or a hardware controller.
-    """
+    """Convert a simple Greek or English phrase into a safe structured intent."""
     normalized = " ".join(text.lower().strip().split())
 
     if not normalized:
@@ -36,6 +33,9 @@ def parse_command(text: str) -> Command:
 
     if normalized in {"restart", "start again", "ξεκίνα", "ξαναξεκίνα"}:
         return Command(CommandType.RESTART, confidence=1.0)
+
+    if normalized in {"yes", "confirm", "ναι", "επιβεβαίωση", "εντάξει", "ok"}:
+        return Command(CommandType.CONFIRM, confidence=1.0)
 
     if any(phrase in normalized for phrase in (
         "need help",
