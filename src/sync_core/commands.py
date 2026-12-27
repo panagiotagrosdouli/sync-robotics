@@ -9,6 +9,7 @@ class CommandType(str, Enum):
     CALL_CONTACT = "call_contact"
     REQUEST_HELP = "request_help"
     STOP = "stop"
+    RESTART = "restart"
     UNKNOWN = "unknown"
 
 
@@ -32,6 +33,9 @@ def parse_command(text: str) -> Command:
 
     if normalized in {"stop", "cancel", "σταμάτα", "ακύρωσε"}:
         return Command(CommandType.STOP, confidence=1.0)
+
+    if normalized in {"restart", "start again", "ξεκίνα", "ξαναξεκίνα"}:
+        return Command(CommandType.RESTART, confidence=1.0)
 
     if any(phrase in normalized for phrase in (
         "need help",
