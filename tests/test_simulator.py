@@ -35,6 +35,19 @@ def test_simulator_refuses_unknown_object():
     assert result.plan.status is PlanStatus.NEEDS_HELP
 
 
+def test_simulator_refuses_low_confidence_object():
+    simulator = SyncSimulator()
+    simulator.world.set_object_confidence("phone", 0.4)
+
+    result = simulator.handle("φέρε μου το τηλέφωνο")
+
+    assert result.success is False
+    assert result.plan is not None
+    assert result.plan.status is PlanStatus.NEEDS_HELP
+    assert "40%" in result.plan.explanation
+    assert simulator.world.robot_location == "living_room"
+
+
 def test_simulator_refuses_blocked_route():
     simulator = SyncSimulator()
     simulator.world.block_room("hallway")
