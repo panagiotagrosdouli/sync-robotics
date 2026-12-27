@@ -41,3 +41,31 @@ def test_simulator_stop_and_restart():
     result = simulator.handle("φέρε μου νερό")
     assert result.success is True
     assert simulator.world.carrying is None
+
+
+def test_call_requires_confirmation_and_is_audited():
+    simulator = SyncSimulator()
+
+    pending = simulator.handle("call my daughter")
+    assert pending.success is False
+    assert pending.plan is not None
+    assert pending.plan.status is PlanStatus.NEEDS_CONFIRMATION
+
+    confirmed = simulator.handle("ναι")
+    assert confirmed.success is True
+    assert simulator.pending_confirmation is None
+
+    kinds = [event.kind for event in simulator.audit.events]
+    assert "confirmation_required" in kinds
+    assert "action_confirmed" in kinds
+    assert "call_prepared" in kinds
+
+
+def test_stop_cancels_pending_confirmation():
+    simulator = SyncSimulator()
+
+    simulator.handle("call my son")
+    simulator.handle("stop")
+
+    assert simulator.pending_confirmation is None
+    assert simulator.world.stopped is True
