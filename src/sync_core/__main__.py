@@ -5,18 +5,20 @@ from .assistant import SyncAssistant
 
 def main() -> None:
     assistant = SyncAssistant()
-    print("SYNC Core prototype. Type 'stop' to stop. Press Ctrl+C to exit.")
+    print("SYNC Core prototype. Type 'stop' to stop actions, 'restart' to resume, or 'exit' to quit.")
 
-    while assistant.active:
+    while True:
         try:
             text = input("> ")
         except (EOFError, KeyboardInterrupt):
             print("\nGoodbye.")
             return
 
-        print(assistant.handle(text))
+        if text.strip().lower() in {"exit", "quit", "έξοδος"}:
+            print("Goodbye.")
+            return
 
-    print("Prototype stopped.")
+        print(assistant.handle(text))
 
 
 if __name__ == "__main__":
