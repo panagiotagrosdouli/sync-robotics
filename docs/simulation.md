@@ -6,9 +6,11 @@ It validates:
 
 - intent understanding
 - task decomposition
+- shortest safe routes through a room graph
 - object retrieval
 - stop and restart behavior
 - unknown-object handling
+- blocked rooms and blocked connections
 - explicit confirmation for sensitive actions
 - explainable audit events
 
@@ -17,6 +19,7 @@ It validates:
 The simulated home contains:
 
 - a living room with the user
+- a hallway connecting the living room to the bedroom and kitchen
 - a bedroom containing the phone
 - a kitchen containing water
 
@@ -26,10 +29,15 @@ A request such as:
 
 becomes:
 
+    navigate to hallway
     navigate to bedroom
     pick up phone
+    navigate to hallway
     navigate to living room
     deliver phone
+
+Routes are calculated with breadth-first search. The simulator never jumps directly
+between non-adjacent rooms, and it refuses the task when every safe route is blocked.
 
 ## Confirmation boundary
 
@@ -59,8 +67,7 @@ The simulator does not claim that a real robot can perform these actions yet. It
 
 ## Next milestones
 
-1. add obstacles and blocked paths
-2. add a room graph instead of direct teleportation
-3. add object uncertainty
-4. connect a voice input adapter
-5. connect a hardware adapter
+1. add object uncertainty and perception confidence
+2. add a voice input adapter
+3. add a hardware adapter
+4. add a live room map from sensors
