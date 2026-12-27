@@ -12,3 +12,11 @@ def test_stop_prevents_new_actions():
     assistant.handle("stop")
     response = assistant.handle("bring me my phone")
     assert "stopped" in response.lower()
+
+
+def test_restart_reactivates_assistant():
+    assistant = SyncAssistant()
+    assistant.handle("stop")
+    response = assistant.handle("ξεκίνα")
+    assert assistant.active is True
+    assert "ready" in response.lower()
