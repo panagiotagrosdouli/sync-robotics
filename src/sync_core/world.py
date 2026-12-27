@@ -9,8 +9,8 @@ class HomeWorld:
     """State of the simulated home.
 
     The simulator intentionally models only what it can prove. Unknown objects,
-    unknown rooms, blocked rooms, and blocked connections are treated as safe
-    planning failures instead of guesses.
+    unknown rooms, blocked rooms, blocked connections, and low-confidence object
+    observations are treated as safe planning failures instead of guesses.
     """
 
     rooms: set[str] = field(
@@ -33,6 +33,9 @@ class HomeWorld:
             "water": "kitchen",
         }
     )
+    object_confidence: dict[str, float] = field(
+        default_factory=lambda: {"phone": 1.0, "water": 1.0}
+    )
     carrying: str | None = None
     stopped: bool = False
 
@@ -43,6 +46,18 @@ class HomeWorld:
         if not self.knows_object(name):
             raise ValueError(f"Unknown object: {name}")
         return self.objects[name]
+
+    def confidence_for(self, name: str) -> float:
+        if not self.knows_object(name):
+            raise ValueError(f"Unknown object: {name}")
+        return self.object_confidence.get(name, 0.0)
+
+    def set_object_confidence(self, name: str, confidence: float) -> None:
+        if not self.knows_object(name):
+            raise ValueError(f"Unknown object: {name}")
+        if not 0.0 <= confidence <= 1.0:
+            raise ValueError("Object confidence must be between 0 and 1")
+        self.object_confidence[name] = confidence
 
     def neighbors(self, room: str) -> list[str]:
         """Return safe, currently reachable adjacent rooms."""
