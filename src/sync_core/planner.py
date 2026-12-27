@@ -62,14 +62,16 @@ def build_plan(command: Command, world: HomeWorld) -> Plan:
             )
 
         object_room = world.object_location(command.target)
+        planned_location = world.robot_location
         actions: list[Action] = []
 
-        if world.robot_location != object_room:
+        if planned_location != object_room:
             actions.append(Action(ActionType.NAVIGATE, target=object_room))
+            planned_location = object_room
 
         actions.append(Action(ActionType.PICK_UP, target=command.target))
 
-        if world.robot_location != world.user_location:
+        if planned_location != world.user_location:
             actions.append(Action(ActionType.NAVIGATE, target=world.user_location))
 
         actions.append(Action(ActionType.DELIVER, target=command.target))
