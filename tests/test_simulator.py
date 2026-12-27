@@ -11,10 +11,17 @@ def test_simulator_retrieves_phone_from_bedroom():
     assert result.plan.status is PlanStatus.READY
     assert [action.type for action in result.plan.actions] == [
         ActionType.NAVIGATE,
+        ActionType.NAVIGATE,
         ActionType.PICK_UP,
+        ActionType.NAVIGATE,
         ActionType.NAVIGATE,
         ActionType.DELIVER,
     ]
+    assert [
+        action.target
+        for action in result.plan.actions
+        if action.type is ActionType.NAVIGATE
+    ] == ["hallway", "bedroom", "hallway", "living_room"]
     assert simulator.world.carrying is None
     assert simulator.world.robot_location == simulator.world.user_location
 
@@ -26,6 +33,18 @@ def test_simulator_refuses_unknown_object():
     assert result.success is False
     assert result.plan is not None
     assert result.plan.status is PlanStatus.NEEDS_HELP
+
+
+def test_simulator_refuses_blocked_route():
+    simulator = SyncSimulator()
+    simulator.world.block_room("hallway")
+
+    result = simulator.handle("φέρε μου το τηλέφωνο")
+
+    assert result.success is False
+    assert result.plan is not None
+    assert result.plan.status is PlanStatus.NEEDS_HELP
+    assert simulator.world.robot_location == "living_room"
 
 
 def test_simulator_stop_and_restart():
