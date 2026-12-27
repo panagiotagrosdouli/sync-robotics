@@ -7,6 +7,9 @@ from .commands import Command, CommandType
 from .world import HomeWorld
 
 
+MIN_OBJECT_CONFIDENCE = 0.75
+
+
 class PlanStatus(str, Enum):
     READY = "ready"
     NEEDS_CONFIRMATION = "needs_confirmation"
@@ -65,6 +68,16 @@ def build_plan(command: Command, world: HomeWorld) -> Plan:
             return Plan(
                 status=PlanStatus.NEEDS_HELP,
                 explanation=f"I do not know where {command.target} is.",
+            )
+
+        confidence = world.confidence_for(command.target)
+        if confidence < MIN_OBJECT_CONFIDENCE:
+            return Plan(
+                status=PlanStatus.NEEDS_HELP,
+                explanation=(
+                    f"I am only {confidence:.0%} sure where {command.target} is; "
+                    "I need a human check before moving."
+                ),
             )
 
         object_room = world.object_location(command.target)
