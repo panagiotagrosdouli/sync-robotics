@@ -20,12 +20,16 @@ class SyncAssistant:
         command = parse_command(text)
         self.history.append(command)
 
+        if command.type is CommandType.RESTART:
+            self.active = True
+            return "Ready. Tell me what you need."
+
         if command.type is CommandType.STOP:
             self.active = False
             return "Stopped. I will not start another action until you restart me."
 
         if not self.active:
-            return "I am stopped. Say 'restart' in the prototype or press the physical restart control."
+            return "I am stopped. Say 'restart' or press the physical restart control."
 
         if command.type is CommandType.RETRIEVE_OBJECT:
             return f"I understood: retrieve {command.target}. In the next version I will check the map and ask for confirmation if needed."
