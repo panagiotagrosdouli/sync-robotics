@@ -18,7 +18,7 @@ Policy and safety gate
 Task planner
         |
         v
-Robot skills
+Hardware adapter
         |
         v
 Sensors and actuators
@@ -59,6 +59,7 @@ The policy layer checks:
 - whether confirmation is required
 - whether a human should be contacted
 - whether the robot must stop
+- whether perception confidence is high enough
 
 The policy layer is deterministic and auditable. A language model may propose an action, but it does not get final authority over unsafe actions.
 
@@ -72,19 +73,19 @@ Breaks an approved intent into small skills:
 - grasp or deliver
 - report result
 
-Each skill has preconditions, timeouts and a safe stop state.
+The current planner finds shortest safe routes through a room graph and refuses tasks when an object is uncertain or no safe route exists.
 
-## 5. Robot skills
+## 5. Hardware adapter
 
-Skills are hardware-independent interfaces such as:
+The SYNC Core depends on a small `RobotHardware` protocol:
 
-- `navigate_to(location)`
-- `find_object(name)`
-- `deliver(object, person)`
-- `call_contact(contact)`
+- `navigate(room)`
+- `pick_up(object)`
+- `deliver()`
 - `stop()`
+- `restart()`
 
-Hardware adapters implement these interfaces for a particular robot.
+The simulator implements this protocol through `SimulatedHardware`. A physical adapter can later map the same calls to motors, sensors and a gripper without changing the planner or safety logic.
 
 ## 6. Sensors and actuators
 
@@ -108,4 +109,15 @@ The initial physical prototype may use:
 
 ## Current implementation
 
-The repository currently implements only a small command parser and assistant state model. Hardware, speech recognition and emergency integrations are intentionally excluded until the safety and product requirements are validated.
+The repository now includes:
+
+- command parsing in Greek and English
+- deterministic planning and confirmation gates
+- shortest safe room-graph routing
+- obstacle and blocked-path simulation
+- perception-confidence thresholds
+- structured audit events
+- an injectable hardware adapter boundary
+- a hardware-free simulator with automated tests
+
+Speech recognition, physical actuation and emergency integrations remain intentionally separate until the safety and product requirements are validated.
