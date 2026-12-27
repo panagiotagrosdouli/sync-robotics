@@ -9,6 +9,7 @@ from .world import HomeWorld
 
 class PlanStatus(str, Enum):
     READY = "ready"
+    NEEDS_CONFIRMATION = "needs_confirmation"
     NEEDS_HELP = "needs_help"
     STOPPED = "stopped"
 
@@ -36,11 +37,7 @@ class Plan:
 
 
 def build_plan(command: Command, world: HomeWorld) -> Plan:
-    """Build a plan without performing any action.
-
-    A planner may propose actions, but the runtime remains responsible for
-    checking the stop state before every action.
-    """
+    """Build a plan without performing any action."""
     if command.type is CommandType.STOP:
         return Plan(
             status=PlanStatus.STOPPED,
@@ -83,8 +80,8 @@ def build_plan(command: Command, world: HomeWorld) -> Plan:
 
     if command.type is CommandType.CALL_CONTACT and command.target:
         return Plan(
-            status=PlanStatus.READY,
-            explanation=f"Prepare a call to the user's {command.target}.",
+            status=PlanStatus.NEEDS_CONFIRMATION,
+            explanation=f"I can call the user's {command.target}. Please confirm first.",
             actions=[Action(ActionType.CALL_CONTACT, target=command.target)],
         )
 
