@@ -1,5 +1,6 @@
 """A small, deterministic home world for simulation and testing."""
 
+from collections import deque
 from dataclasses import dataclass, field
 
 
@@ -7,13 +8,23 @@ from dataclasses import dataclass, field
 class HomeWorld:
     """State of the simulated home.
 
-    The simulator intentionally models only what it can prove. Unknown objects
-    and unknown rooms are treated as planning failures instead of guesses.
+    The simulator intentionally models only what it can prove. Unknown objects,
+    unknown rooms, blocked rooms, and blocked connections are treated as safe
+    planning failures instead of guesses.
     """
 
     rooms: set[str] = field(
         default_factory=lambda: {"living_room", "kitchen", "bedroom", "hallway"}
     )
+    connections: set[frozenset[str]] = field(
+        default_factory=lambda: {
+            frozenset(("living_room", "hallway")),
+            frozenset(("hallway", "bedroom")),
+            frozenset(("hallway", "kitchen")),
+        }
+    )
+    blocked_rooms: set[str] = field(default_factory=set)
+    blocked_connections: set[frozenset[str]] = field(default_factory=set)
     robot_location: str = "living_room"
     user_location: str = "living_room"
     objects: dict[str, str] = field(
@@ -33,10 +44,76 @@ class HomeWorld:
             raise ValueError(f"Unknown object: {name}")
         return self.objects[name]
 
+    def neighbors(self, room: str) -> list[str]:
+        """Return safe, currently reachable adjacent rooms."""
+        self._validate_room(room)
+        result: set[str] = set()
+        for connection in self.connections:
+            if room not in connection or len(connection) != 2:
+                continue
+            if connection in self.blocked_connections:
+                continue
+            other = next(member for member in connection if member != room)
+            if other not in self.rooms or other in self.blocked_rooms:
+                continue
+            result.add(other)
+        return sorted(result)
+
+    def route(self, start: str, goal: str) -> list[str] | None:
+        """Find a shortest safe route and return rooms after start."""
+        self._validate_room(start)
+        self._validate_room(goal)
+        if start in self.blocked_rooms or goal in self.blocked_rooms:
+            return None
+        if start == goal:
+            return []
+
+        queue: deque[str] = deque([start])
+        previous: dict[str, str | None] = {start: None}
+
+        while queue:
+            current = queue.popleft()
+            for neighbor in self.neighbors(current):
+                if neighbor in previous:
+                    continue
+                previous[neighbor] = current
+                if neighbor == goal:
+                    route: list[str] = []
+                    cursor: str | None = goal
+                    while cursor is not None and cursor != start:
+                        route.append(cursor)
+                        cursor = previous[cursor]
+                    route.reverse()
+                    return route
+                queue.append(neighbor)
+        return None
+
     def navigate(self, room: str) -> None:
-        if room not in self.rooms:
-            raise ValueError(f"Unknown room: {room}")
+        self._validate_room(room)
+        if room in self.blocked_rooms:
+            raise ValueError(f"Room is blocked: {room}")
+        if room == self.robot_location:
+            return
+        connection = frozenset((self.robot_location, room))
+        if connection not in self.connections or connection in self.blocked_connections:
+            raise ValueError(
+                f"No safe connection from {self.robot_location} to {room}"
+            )
         self.robot_location = room
+
+    def block_room(self, room: str) -> None:
+        self._validate_room(room)
+        self.blocked_rooms.add(room)
+
+    def block_connection(self, first: str, second: str) -> None:
+        self._validate_room(first)
+        self._validate_room(second)
+        if first == second:
+            raise ValueError("A room cannot be connected to itself")
+        connection = frozenset((first, second))
+        if connection not in self.connections:
+            raise ValueError(f"Unknown connection: {first} <-> {second}")
+        self.blocked_connections.add(connection)
 
     def pick_up(self, name: str) -> None:
         if self.carrying is not None:
@@ -53,3 +130,7 @@ class HomeWorld:
         delivered = self.carrying
         self.carrying = None
         return delivered
+
+    def _validate_room(self, room: str) -> None:
+        if room not in self.rooms:
+            raise ValueError(f"Unknown room: {room}")
