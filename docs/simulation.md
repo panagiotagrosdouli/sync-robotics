@@ -2,15 +2,15 @@
 
 The simulator is the bridge between the product vision and physical hardware.
 
-It gives the team a safe place to validate:
+It validates:
 
 - intent understanding
 - task decomposition
-- navigation assumptions
 - object retrieval
 - stop and restart behavior
 - unknown-object handling
-- explainable action logs
+- explicit confirmation for sensitive actions
+- explainable audit events
 
 ## Example
 
@@ -22,30 +22,45 @@ The simulated home contains:
 
 A request such as:
 
-```text
-φέρε μου το τηλέφωνο
-```
+    φέρε μου το τηλέφωνο
 
 becomes:
 
-```text
-navigate to bedroom
-pick up phone
-navigate to living room
-deliver phone
-```
+    navigate to bedroom
+    pick up phone
+    navigate to living room
+    deliver phone
+
+## Confirmation boundary
+
+A request such as “call my daughter” does not immediately perform the action.
+
+SYNC responds:
+
+    I can call the user's daughter. Please confirm first.
+
+Only “yes” or “ναι” proceeds. “stop” cancels the pending action.
+
+## Audit log
+
+Every important event is recorded as a structured event:
+
+- command received
+- plan created
+- confirmation required
+- action confirmed
+- navigation
+- object pickup
+- delivery
+- safe failure
+- system stopped
 
 The simulator does not claim that a real robot can perform these actions yet. It proves that the product logic can be tested independently of motors and sensors.
 
-## Safety boundary
-
-The planner creates a proposal. The runtime checks the stop state before every action. Unknown objects and unsupported requests become a safe failure rather than a guess.
-
-## Next simulation milestones
+## Next milestones
 
 1. add obstacles and blocked paths
 2. add a room graph instead of direct teleportation
 3. add object uncertainty
-4. add a user confirmation step
-5. add event logs
-6. connect a voice input adapter
+4. connect a voice input adapter
+5. connect a hardware adapter
