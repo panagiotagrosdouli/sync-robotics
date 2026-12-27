@@ -36,6 +36,15 @@ class Plan:
     actions: list[Action] = field(default_factory=list)
 
 
+def _navigation_actions(
+    world: HomeWorld, start: str, goal: str
+) -> list[Action] | None:
+    route = world.route(start, goal)
+    if route is None:
+        return None
+    return [Action(ActionType.NAVIGATE, target=room) for room in route]
+
+
 def build_plan(command: Command, world: HomeWorld) -> Plan:
     """Build a plan without performing any action."""
     if command.type is CommandType.STOP:
@@ -62,15 +71,27 @@ def build_plan(command: Command, world: HomeWorld) -> Plan:
         planned_location = world.robot_location
         actions: list[Action] = []
 
-        if planned_location != object_room:
-            actions.append(Action(ActionType.NAVIGATE, target=object_room))
-            planned_location = object_room
+        route_to_object = _navigation_actions(world, planned_location, object_room)
+        if route_to_object is None:
+            return Plan(
+                status=PlanStatus.NEEDS_HELP,
+                explanation=f"I cannot find a safe route to {object_room}.",
+            )
+        actions.extend(route_to_object)
+        if route_to_object:
+            planned_location = route_to_object[-1].target or planned_location
 
         actions.append(Action(ActionType.PICK_UP, target=command.target))
 
-        if planned_location != world.user_location:
-            actions.append(Action(ActionType.NAVIGATE, target=world.user_location))
-
+        route_to_user = _navigation_actions(world, planned_location, world.user_location)
+        if route_to_user is None:
+            return Plan(
+                status=PlanStatus.NEEDS_HELP,
+                explanation=(
+                    f"I cannot find a safe route to the user in {world.user_location}."
+                ),
+            )
+        actions.extend(route_to_user)
         actions.append(Action(ActionType.DELIVER, target=command.target))
         return Plan(
             status=PlanStatus.READY,
